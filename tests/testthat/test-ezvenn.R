@@ -28,3 +28,12 @@ test_that("vdiffr", {
   ezv.fn4 <- function() ret <- ezvenn(res2, fdr.cutoff = 0.01, name=NA)
   expect_doppelganger_local("venn_noLFC2", ezv.fn4)
 })
+
+test_that("one prefix returns one column", {
+  for (tab in list(res.df, res.df[, -grep("logFC$", colnames(res.df))])){
+    ezv <- ezvenn(tab, prefix.v="First3", p.cutoff=0.05, plot=FALSE)
+    expect_equal(dim(ezv), c(nrow(res.df), 1))
+    expect_equal(colnames(ezv), "First3.sig")
+    expect_setequal(rownames(ezv)[ezv[, 1] != 0], rownames(res.df)[res.df$First3.p < 0.05])
+  }
+})

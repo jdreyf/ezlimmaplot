@@ -31,7 +31,8 @@ dotplot_pwys <- function(tab, prefix.v=NULL, name = NA, type.sig=c("p", "FDR"), 
   mixed <- match.arg(mixed)
   stopifnot(mixed == "exclude" | any(grepl("Mixed", colnames(tab))), cut.sig > 0, cut.sig <= 1)
   tab <- as.data.frame(tab)
-  rownames(tab) <- gsub("_", " ", substr(rownames(tab), 1, pwys_nm_size))
+  # identify pathways by their full names, and shorten only the axis labels
+  pwy.labs <- shorten_pwy_nms(rownames(tab), size=pwys_nm_size)
   # extract prefix
   if (is.null(prefix.v)){
     p.colnms <- ezlimma:::grep_cols(tab=tab, p.cols="p")
@@ -58,7 +59,7 @@ dotplot_pwys <- function(tab, prefix.v=NULL, name = NA, type.sig=c("p", "FDR"), 
   ds <- ds |> dplyr::filter(!!rlang::sym(type.sig) < cut.sig)
   ds <- ds |> dplyr::filter(Pwy %in% (ds |> dplyr::slice(1:ntop) |> dplyr::pull(Pwy)))
   if (nrow(ds) == 0) stop("No pathways had ", type.sig, " < ", cut.sig, ".")
-  pwy.max.nchar <- ds |> dplyr::pull(Pwy) |> nchar() |> max()
+  pwy.max.nchar <- ds |> dplyr::pull(Pwy) |> (\(pwys) pwy.labs[pwys])() |> nchar() |> max()
 
   # i probably need to modify the font and/or use str_wrap() for long pwy nms
   # enrichplot::dotplot uses theme_dose(font.size) w/ default font size 12
@@ -73,7 +74,7 @@ dotplot_pwys <- function(tab, prefix.v=NULL, name = NA, type.sig=c("p", "FDR"), 
     ggplot2::geom_point() + ggplot2::xlab(NULL) + ggplot2::ylab(NULL) + ggplot2::labs(color = colorbar.title) +
     ggplot2::scale_size(range = c(4, 10)) +
     ggplot2::scale_x_discrete(guide = ggplot2::guide_axis(angle = 45)) +
-    ggplot2::scale_y_discrete(labels = scales::label_wrap(width = ceiling(pwy.max.nchar/2) + 10)) +
+    ggplot2::scale_y_discrete(labels = \(pwys) scales::label_wrap(width = ceiling(pwy.max.nchar/2) + 10)(pwy.labs[pwys])) +
     ggplot2::guides(size = ggplot2::guide_legend(order = 2)) + ggplot2::theme_bw() +
     ggplot2::theme(axis.text.x = ggplot2::element_text(color = "black"), axis.text.y = ggplot2::element_text(color = "black", size = font.size))
   if (caption){

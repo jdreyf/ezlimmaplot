@@ -62,8 +62,9 @@ test_that("non vdiffr", {
   expect_equal(ret$gtable$grobs[[1]]$label, paste("Z-scored","Log2 Expression"))
 
   lr <- sub_labels(topgenes, res.df[topgenes, "Gene.Symbol"])
-  ret <- ezheat(object=res.df[topgenes, 1:2]+10, labrows = lr, name=NA, sc="none",
-                  stat.tab=res.df[topgenes, c("First3.p", "Last3.p")])
+  # column names differ, so columns are assumed to be in the same order
+  expect_warning(ret <- ezheat(object=res.df[topgenes, 1:2]+10, labrows = lr, name=NA, sc="none",
+                  stat.tab=res.df[topgenes, c("First3.p", "Last3.p")]), "same order")
   mat <- res.df[topgenes, 1:2]+10
   expect_equal(as.data.frame(ret$mat), as.data.frame(mat) )
   expect_equal(ret$gtable$grobs[[1]]$label, "Log2 Expression")
@@ -152,8 +153,9 @@ test_that("vdiffr", {
   #all avg+10 > 0
   ezh3 <- function(){
     lr <- sub_labels(topgenes, res.df[topgenes, "Gene.Symbol"])
-    ret <- ezheat(object=res.df[topgenes, 1:2]+10, labrows = lr, name=NA, sc="none",
-                  stat.tab=res.df[topgenes, c("First3.p", "Last3.p")])$gtable
+    # column names differ, so columns are assumed to be in the same order
+    expect_warning(ret <- ezheat(object=res.df[topgenes, 1:2]+10, labrows = lr, name=NA, sc="none",
+                  stat.tab=res.df[topgenes, c("First3.p", "Last3.p")])$gtable, "same order")
   }
   expect_doppelganger_local(title="heat3", fig=ezh3)
 

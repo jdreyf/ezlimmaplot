@@ -4,7 +4,8 @@
 #'
 #' @param ntop Number of top pathways.
 #' @param direction Direction of change.
-#' @param pwys_nm_size The maximum number of characters for pathway names. Longer names will be truncated.
+#' @param pwys_nm_size The maximum number of characters for pathway names. Longer names will be truncated
+#' in the axis labels, and labels that would then be the same get a suffix, such as "(2)".
 #' @inheritParams ezheat
 #' @inheritParams ezvenn
 #' @return Invisibly, the last ggplot object.
@@ -14,7 +15,7 @@
 barplot_pwys <- function(tab, prefix.v=NULL, name = NA, width = 10, height = 4, ntop = 20, direction = c("Up", "Down"), pwys_nm_size = 100){
   if (is.null(prefix.v)){
     p.colnms <- ezlimma:::grep_cols(tab=tab, p.cols="p")
-    p.colnms <- p.colnms[-grep("Mixed", p.colnms)]
+    p.colnms <- p.colnms[!grepl("Mixed", p.colnms)]
     prefix.v <- gsub(pattern = "(\\.|^)p$", replacement = "", x=p.colnms)
     stopifnot(sapply(tab[, grep("Direction$", colnames(tab)), drop=FALSE], FUN=function(vv) all(direction %in% vv )))
   } else {
@@ -27,6 +28,9 @@ barplot_pwys <- function(tab, prefix.v=NULL, name = NA, width = 10, height = 4, 
     on.exit(grDevices::dev.off())
   }
 
+  # identify pathways by their full names, and shorten only the axis labels
+  pwy.labs <- shorten_pwy_nms(rownames(tab), size=pwys_nm_size)
+
   for (prefix in prefix.v){
     tab.sub <- tab[, c("NGenes", paste(prefix, c("Direction", "p"), sep = ".")), drop=FALSE]
     colnames(tab.sub) <- gsub(paste0(prefix, "."), "", colnames(tab.sub))
@@ -35,13 +39,12 @@ barplot_pwys <- function(tab, prefix.v=NULL, name = NA, width = 10, height = 4, 
     for(d in direction) {
       dat2p <- tab.sub[tab.sub$Direction == d,, drop=FALSE]
       dat2p <- dat2p[1:min(ntop, nrow(dat2p)),, drop=FALSE]
-      dat2p$Pathway <- substr(rownames(dat2p), 1, pwys_nm_size)
-      dat2p$Pathway <- gsub("_", " ", dat2p$Pathway)
-      dat2p$Pathway <- factor(dat2p$Pathway, levels = rev(dat2p$Pathway))
+      dat2p$Pathway <- factor(rownames(dat2p), levels = rev(rownames(dat2p)))
       dat2p$NGenes <- paste0("(", dat2p$NGenes, ")")
       dat2p$neglog10p <- - log10(dat2p$p)
 
-      ggp <- ggplot2::ggplot(dat2p, mapping=ggplot2::aes(Pathway, neglog10p)) + ggplot2::theme_bw() + ggplot2::coord_flip()
+      ggp <- ggplot2::ggplot(dat2p, mapping=ggplot2::aes(Pathway, neglog10p)) + ggplot2::theme_bw() + ggplot2::coord_flip() +
+        ggplot2::scale_x_discrete(labels = pwy.labs)
       ggp <- ggp + ggplot2::labs(x = "", y = expression("-"*log[10]~p*"-"*value), title = paste0(prefix, ", ", d, "-regulated"))
 
       if (d == "Up") {

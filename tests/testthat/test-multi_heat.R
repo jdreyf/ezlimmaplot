@@ -41,7 +41,7 @@ test_that("non vdiffr single heatmap", {
   expect_equal(ret[[1]]$mat["gene74",], t(scale(x=t(M[topgenes,]), scale=TRUE))["gene74",])
   expect_equal(ret[[1]]$gtable$grobs[[1]]$label, paste("Z-scored","Log2 Expression", contr.names))
 
-  expect_warning(ret <- multi_heat(tab=res.ss, object=res.df[topgenes, 1:2]+10, labrows = lr, name="tmp", sc="none",
+  expect_warning_muffled(ret <- multi_heat(tab=res.ss, object=res.df[topgenes, 1:2]+10, labrows = lr, name="tmp", sc="none",
                   stat.tab=res.df[topgenes, c("First3.p", "Last3.p")]))
   mat <- res.df[topgenes, 1:2]+10
   expect_equal(as.data.frame(ret[[1]]$mat)["gene1",], as.data.frame(mat)["gene1",] )
@@ -210,4 +210,10 @@ test_that("non vdiffr multiple heatmap", {
   expect_equal(max(ret[[1]]$mat), 1)
   expect_equal(max(ret[[2]]$mat), 1)
   expect_equal(max(ret[[3]]$mat), 1)
+})
+
+test_that("labrows can be one recycled value", {
+  ret <- multi_heat(tab=res.df, M, pheno.df=pheno.df, labrows="", name=NA, plot=FALSE)[[1]]
+  expect_equal(ret$mat, multi_heat(tab=res.df, M, pheno.df=pheno.df, name=NA, plot=FALSE)[[1]]$mat)
+  expect_true(all(ret$gtable$grobs[[which(ret$gtable$layout$name == "row_names")]]$label == ""))
 })

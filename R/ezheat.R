@@ -21,7 +21,9 @@
 #' (missing is defined by \code{na.lab})?
 #' @param ntop Scalar number of rows to include.
 #' @param stat.tab Matrix-like object with statistics, such as p-values, per column, used to add "*". If given, its
-#' dimensions should match \code{object} and it cannot have \code{NA}s.
+#' columns are matched to those of \code{object} by name if all of \code{colnames(object)} are in \code{colnames(stat.tab)}; otherwise,
+#' it must have as many columns as \code{object}, which are assumed to be in the same order, with a warning. Its row names should
+#' include those of \code{object}. It cannot have \code{NA}s.
 #' @param cutoff Cutoff such that elements with \code{stats.tab < cutoff} show asterisk if \code{stats.tab} and
 #' \code{cutoff} are not \code{NULL}.
 #' @param reorder_rows Logical; should rows be reordered with hierarchical clustering?
@@ -70,6 +72,7 @@ ezheat <- function(object, pheno.df=NULL, labrows=NULL, labcols=colnames(object)
   stopifnot(sc %in% c("ctr", "z", "none"), is.na(clip) | (length(clip)==1 && clip > 0),
             length(labrows) %in% c(1, nrow(object)), length(labcols) %in% c(1, ncol(object)),
             is.null(stat.tab) || !any(is.na(stat.tab)), !is.null(rownames(object)))
+  if (!is.null(stat.tab)) stat.tab <- align_stat_tab(stat.tab=stat.tab, object=object)
   if (length(labrows)==1) labrows <- rep(x=labrows, nrow(object))
   if (length(labcols)==1) labcols <- rep(x=labcols, ncol(object))
 
@@ -128,6 +131,7 @@ ezheat <- function(object, pheno.df=NULL, labrows=NULL, labcols=colnames(object)
     }
     hc <- stats::hclust(dist.mat, method = "ward.D2")
     mat <- mat[, hc$order, drop = FALSE]
+    if (!is.null(stat.tab)) stat.tab <- stat.tab[, hc$order, drop = FALSE]
     pheno.df <- pheno.df[hc$order,, drop = FALSE]
     if (!is.null(labcols)){
       labcols <- labcols[hc$order]

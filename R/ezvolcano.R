@@ -73,15 +73,16 @@ ezvolcano <- function(tab, lfc.col=NA, sig.col=NA, lab.col='Gene.Symbol', ntop.s
   stopifnot(ntop.sig==as.integer(ntop.sig), lfc.col %in% colnames(tab), sig.col %in% colnames(tab),
             length(x.bound)<=1, length(y.bound)<=1, all(is.na(lines.sig)) || (is.numeric(lines.sig) && length(lines.sig)<=5), is.logical(plot))
 
+  # labels are all missing if there is no lab.col
+  lab.v <- if (have.labs) as.character(tab[[lab.col]]) else rep(NA_character_, nrow(tab))
+
   # There is no need for prefixing !!! or !! or {{ with rlang::. These operators are not function calls, they are specially interpreted by rlang in data-masked arguments.
   tab <- data.frame(tab, nlg10sig = -log10(tab[,sig.col]), check.names = FALSE) |>
     dplyr::mutate(rnm = rownames(tab),
                   drctn.ann.color = ifelse(!!rlang::sym(lfc.col) > 0, up.ann.color, down.ann.color),
                   drctn.cut.color = ifelse(!!rlang::sym(lfc.col) > 0, up.cut.color, down.cut.color),
                   annot=FALSE,
-                  na.lab = dplyr::case_when(!have.labs ~ TRUE,
-                                            is.na(!!rlang::sym(lab.col)) | !!rlang::sym(lab.col) %in% na.lab ~ TRUE,
-                                            .default = FALSE))
+                  na.lab = is.na(!!lab.v) | !!lab.v %in% na.lab)
 
   rnms.top.lfc <- rnms.top.sig <- NULL
   if (ntop.lfc > 0) rnms.top.lfc <- tab |> dplyr::arrange(-abs(!!rlang::sym(lfc.col))) |> dplyr::slice(1:ntop.lfc) |> dplyr::pull(rnm)
@@ -94,7 +95,7 @@ ezvolcano <- function(tab, lfc.col=NA, sig.col=NA, lab.col='Gene.Symbol', ntop.s
                                              abs(!!rlang::sym(lfc.col)) > cut.lfc & !!rlang::sym(sig.col) <= cut.sig ~ "cut",
                                              .default = "rest"),
                   color.point = dplyr::recode_values(map.grp, "annot" ~ drctn.ann.color, "cut" ~ drctn.cut.color, default = "black"),
-                  label.point = dplyr::case_when(map.grp == "annot" & !na.lab ~ !!rlang::sym(lab.col), .default = ""),
+                  label.point = dplyr::case_when(map.grp == "annot" & !na.lab ~ !!lab.v, .default = ""),
                   alpha.point = dplyr::case_when(label.point == "" ~ alpha, .default = 1),
                   size.point = dplyr::case_when(map.grp == "annot" ~ 2, .default = 1.5),
                   shape.point = dplyr::case_when(map.grp == "annot" ~ 19, .default = shape))

@@ -32,7 +32,8 @@ These will be the comparisons shown in the plot. If \code{NULL} these are inferr
 
 \item{ntop}{Integer; number of top pathways to show.}
 
-\item{pwys_nm_size}{The maximum number of characters for pathway names. Longer names will be truncated.}
+\item{pwys_nm_size}{The maximum number of characters for pathway names. Longer names will be truncated
+in the axis labels, and labels that would then be the same get a suffix, such as "(2)".}
 
 \item{width}{Manual option for determining the output file width in inches.}
 

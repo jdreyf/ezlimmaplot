@@ -27,7 +27,7 @@ multi_venn <- function(tab, prefix.lst, p.cutoff = NULL, fdr.cutoff = NULL, logf
   if (is.null(circle.names.lst)) circle.names.lst <- prefix.lst
   stopifnot(is.list(prefix.lst), length(prefix.lst) > 0, length(prefix.lst)==length(circle.names.lst))
 
-  if (!is.null(names(prefix.lst)) && main.v == "") main.v <- names(prefix.lst)
+  if (!is.null(names(prefix.lst)) && all(main.v == "")) main.v <- names(prefix.lst)
 
   if (!is.na(name)) {
     grDevices::pdf(paste0(name, "_venn.pdf"))
@@ -47,6 +47,6 @@ multi_venn <- function(tab, prefix.lst, p.cutoff = NULL, fdr.cutoff = NULL, logf
       }
     }#end else
   }#end for
-  tab.sig <- tab.sig[order(rowSums(abs(tab.sig)), decreasing = TRUE), ]
+  tab.sig <- tab.sig[order(rowSums(abs(tab.sig)), decreasing = TRUE),, drop=FALSE]
   return(invisible(tab.sig))
 }

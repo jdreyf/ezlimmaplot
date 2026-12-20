@@ -23,7 +23,8 @@ multi_cor_heat <- function(tab, object, pheno.tab=NULL, labrows=rownames(object)
                        cutoff = 0.05, reorder_rows=TRUE, reorder_cols=FALSE, fontsize_row=10, fontsize_col=10,
                        na.lab=c("---", ""), plot=TRUE, width=NA, height=NA, verbose=FALSE){
 
-  if (length(labrows)==1) labrows <- rep(x=labrows, nrow(object))
+  # name recycled value, since labrows must be named if it's not rownames(object)
+  if (length(labrows)==1) labrows <- stats::setNames(rep(x=labrows, nrow(object)), nm=rownames(object))
   stopifnot(length(labrows)==nrow(object), names(labrows)==rownames(object))
   if (any(labrows != rownames(object))) stopifnot(!is.null(names(labrows)))
   if (all(labrows == rownames(object))) names(labrows) <- rownames(object)
@@ -41,6 +42,9 @@ multi_cor_heat <- function(tab, object, pheno.tab=NULL, labrows=rownames(object)
     grDevices::pdf(paste0(name, ".pdf"))
     on.exit(grDevices::dev.off())
   }
+  # align to all columns of object before they are subset or reordered; ezheat then matches them by name
+  if (!is.null(stat.tab)) stat.tab <- align_stat_tab(stat.tab=stat.tab, object=object)
+
   ret.lst <- list()
   for (ph.nm in cor.names){
     reorder_rows_tmp <- reorder_rows
@@ -68,8 +72,10 @@ multi_cor_heat <- function(tab, object, pheno.tab=NULL, labrows=rownames(object)
                                  stat.tab = stat.tab, cutoff = cutoff, labcols = labcols.tmp, reorder_rows=reorder_rows_tmp,
                                  reorder_cols=reorder_cols, fontsize_row=fontsize_row, fontsize_col=fontsize_col,
                                  na.lab=na.lab, plot=FALSE, width=width, height=height, verbose=verbose, name=NA)
-      # perhaps should use grid::grid.draw(ret.lst[[ph.nm]]$gtable) like multi_heat?
-      if (plot) plot(ret.lst[[ph.nm]])
+      if (plot){
+        grid::grid.newpage()
+        grid::grid.draw(ret.lst[[ph.nm]]$gtable)
+      }
     }
   }
   return(invisible(ret.lst))

@@ -53,3 +53,22 @@ test_that("non vdiffr multi_venn", {
   ezv <- ezvenn(tab=res.df[1:10], fdr.cutoff = 0.05, name="tmp")
   expect_equal(ezv, mv)
 })
+
+test_that("sets with one prefix keep their column", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  pref <- list(c("First3", "Last3"), "Last3vsFirst3")
+  ezv <- ezvenn(res.df, p.cutoff=0.05, plot=FALSE)
+  for (pl in list(pref, rev(pref), as.list(names(contr.v)))){
+    mv <- multi_venn(res.df, prefix.lst=pl, p.cutoff=0.05, name=NA)
+    expect_equal(mv[rownames(ezv), colnames(ezv)], ezv)
+  }
+  expect_equal(colnames(multi_venn(res.df, prefix.lst=pref[2], p.cutoff=0.05, name=NA)), "Last3vsFirst3.sig")
+})
+
+test_that("main.v can be given with named prefix.lst", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  pref <- list(a=c("First3", "Last3"), b=c("Last3", "Last3vsFirst3"))
+  expect_no_error(multi_venn(res.df, prefix.lst=pref, main.v=c("A", "B"), p.cutoff=0.05, name=NA))
+})

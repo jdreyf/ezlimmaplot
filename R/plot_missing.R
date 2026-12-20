@@ -17,13 +17,14 @@ plot_missing <- function(object, name=NA, alpha=0.5, link=c("logit", "probit")){
   # na.prop <- na.prop[na.prop != 1]
   # na.logit <- log2(na.prop/(1 - na.prop))
   mu <- rowMeans(object, na.rm=TRUE)
-  fm <- suppressWarnings( stats::glm(na.prop ~ mu, family=stats::binomial(link = link)) )
-  coeff <- stats::coefficients(fm)
+  # each proportion is out of ncol(object) samples, so it needs this weight for a valid standard error & p-value
+  fm <- stats::glm(na.prop ~ mu, family=stats::binomial(link = link), weights = rep(ncol(object), length(mu)))
   pv.mu <- summary(fm)$coefficients["mu", "Pr(>|z|)"]
   pv.ttle <- ifelse(pv.mu < 10**-15, "p < 10^(-15)", paste("p =", signif(pv.mu, 3)))
 
   xx <- seq(from=min(mu), to=max(mu), length.out=10**3)
-  y.exp <- exp(coeff[1] + coeff[2]*xx)/(1 + exp(coeff[1] + coeff[2]*xx))
+  # predict applies the inverse of the link that was fit
+  y.exp <- stats::predict(fm, newdata=data.frame(mu=xx), type="response")
 
   gg.df1 <- data.frame(mu, na.prop)
   gg.df2 <- data.frame(xx, y.exp)

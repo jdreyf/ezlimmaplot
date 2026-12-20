@@ -84,6 +84,6 @@ ezvenn <- function(tab, prefix.v=NULL, p.cutoff = NULL, fdr.cutoff = NULL, logfc
   }
 
   colnames(tab.sig) <- gsub("\\.(logFC|p|FDR)$", ".sig", colnames(tab.sig))
-  tab.sig <- tab.sig[order(rowSums(abs(tab.sig)), decreasing = TRUE), ]
+  tab.sig <- tab.sig[order(rowSums(abs(tab.sig)), decreasing = TRUE),, drop=FALSE]
   return(invisible(tab.sig))
 }

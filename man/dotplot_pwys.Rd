@@ -35,7 +35,8 @@ These will be the comparisons shown in the plot. If \code{NULL} these are inferr
 
 \item{ntop}{Integer; number of top pathway-by-comparison statistics to select.}
 
-\item{pwys_nm_size}{The maximum number of characters for pathway names. Longer names will be truncated.}
+\item{pwys_nm_size}{The maximum number of characters for pathway names. Longer names will be truncated
+in the axis labels, and labels that would then be the same get a suffix, such as "(2)".}
 
 \item{font.size}{Numeric font size of pathway names e.g. 12.}
 

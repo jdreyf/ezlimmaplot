@@ -32,7 +32,8 @@ These will be the columns that are used in the Venn diagram. If \code{NULL} thes
 
 \item{direction}{Direction of change.}
 
-\item{pwys_nm_size}{The maximum number of characters for pathway names. Longer names will be truncated.}
+\item{pwys_nm_size}{The maximum number of characters for pathway names. Longer names will be truncated
+in the axis labels, and labels that would then be the same get a suffix, such as "(2)".}
 }
 \value{
 Invisibly, the last ggplot object.

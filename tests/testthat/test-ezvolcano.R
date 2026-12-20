@@ -153,3 +153,14 @@ test_that("vdiffr", {
   vol.ggrepel <- function() ezvolcano(tab=res2.df, comparison = "First3", name=NA, ntop.sig = 3, ntop.lfc = 0)
   expect_doppelganger_local(title="ggrepel", fig=vol.ggrepel)
 })
+
+test_that("lab.col can be NULL or absent if nothing is annotated", {
+  ref <- ezvolcano(res.df, comparison="First3", name=NA, plot=FALSE)
+  no.sym <- res.df[, setdiff(colnames(res.df), "Gene.Symbol")]
+  for (ret in list(ezvolcano(res.df, comparison="First3", lab.col=NULL, name=NA, plot=FALSE),
+                   ezvolcano(no.sym, comparison="First3", name=NA, plot=FALSE),
+                   multi_volcano(no.sym, lab.col=NULL, name=NA, plot=FALSE)$First3)){
+    expect_true(all(ret$data$label.point == ""))
+    expect_equal(ret$data$nlg10sig, ref$data$nlg10sig)
+  }
+})

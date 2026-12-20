@@ -26,3 +26,10 @@ test_that("barplot object non-vdiffr", {
 })
 
 
+test_that("prefixes are inferred without Mixed columns", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  tab <- data.frame(NGenes=5:6, A.Direction=c("Up", "Down"), A.p=c(0.01, 0.02), row.names=c("pwy1", "pwy2"))
+  ret <- barplot_pwys(tab, direction=c("Up", "Down"))
+  expect_equal(rownames(ret$data), "pwy2")
+})

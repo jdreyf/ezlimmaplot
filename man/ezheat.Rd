@@ -69,7 +69,9 @@ of length \code{ncol(object)}.}
 \item{ntop}{Scalar number of rows to include.}
 
 \item{stat.tab}{Matrix-like object with statistics, such as p-values, per column, used to add "*". If given, its
-dimensions should match \code{object} and it cannot have \code{NA}s.}
+columns are matched to those of \code{object} by name if all of \code{colnames(object)} are in \code{colnames(stat.tab)}; otherwise,
+it must have as many columns as \code{object}, which are assumed to be in the same order, with a warning. Its row names should
+include those of \code{object}. It cannot have \code{NA}s.}
 
 \item{cutoff}{Cutoff such that elements with \code{stats.tab < cutoff} show asterisk if \code{stats.tab} and
 \code{cutoff} are not \code{NULL}.}

@@ -22,7 +22,8 @@ multi_heat <- function(tab, object, pheno.df=NULL, labrows=rownames(object), lab
                        cutoff = 0.05, reorder_rows=TRUE, reorder_cols=FALSE,
                        fontsize_base = 10, fontsize_row=fontsize_base, fontsize_col=fontsize_base,
                        na.lab=c("---", ""), plot=TRUE, width=7, height=7, verbose=FALSE){
-  if (length(labrows)==1) labrows <- rep(x=labrows, nrow(object))
+  # name recycled value, since labrows must be named if it's not rownames(object)
+  if (length(labrows)==1) labrows <- stats::setNames(rep(x=labrows, nrow(object)), nm=rownames(object))
   stopifnot(length(labrows)==nrow(object), names(labrows)==rownames(object))
   if (any(labrows != rownames(object))) stopifnot(!is.null(names(labrows)))
   if (all(labrows == rownames(object))) names(labrows) <- rownames(object)
@@ -35,6 +36,9 @@ multi_heat <- function(tab, object, pheno.df=NULL, labrows=rownames(object), lab
   tab <- tab[rows.int,, drop=FALSE]
   object <- object[rows.int,, drop=FALSE]
   labrows <- labrows[rows.int]
+
+  # align to all columns of object before they are subset or reordered; ezheat then matches them by name
+  if (!is.null(stat.tab)) stat.tab <- align_stat_tab(stat.tab=stat.tab, object=object)
 
   ret.lst <- list()
   for (contr in contr.names){
