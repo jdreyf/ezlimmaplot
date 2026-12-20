@@ -49,6 +49,7 @@ plot_pwy_network <- function(feat.tab, G.pwy, gr, stat.colnm, annot.colnm, ntop 
             stat.colnm %in% colnames(feat.tab), annot.colnm %in% colnames(feat.tab), !is.na(feat.tab[, annot.colnm]),
             igraph::is_simple(gr), is.numeric(ntop), ntop>=2, is.logical(repel), is.logical(plot), is.numeric(seed))
 
+  alternative <- match.arg(alternative)
   pwy.nm <- G.pwy$name
   # repeated genes would count more than once toward ntop
   G.pwy$genes <- unique(G.pwy$genes)
@@ -70,8 +71,10 @@ plot_pwy_network <- function(feat.tab, G.pwy, gr, stat.colnm, annot.colnm, ntop 
     # order nodes w/ lowest eigen centrality to avoid h20, atp, ...
     ec <- igraph::eigen_centrality(gr)$vector
     # NAs are ordered last
-    candidate.nodes <- igraph::V(gr.pwy)$name[order(-feat.tab[igraph::V(gr.pwy)$name, stat.colnm],
-                                                    ec[igraph::V(gr.pwy)$name])]
+    # rank candidates by impact in the direction of alternative, as for top nodes, then by eigen centrality
+    cand.stat <- feat.tab[igraph::V(gr.pwy)$name, stat.colnm]
+    cand.rank <- switch(alternative, greater = -cand.stat, two.sided = -abs(cand.stat), less = cand.stat)
+    candidate.nodes <- igraph::V(gr.pwy)$name[order(cand.rank, ec[igraph::V(gr.pwy)$name])]
     n.add <- min(floor(sqrt(n.comp)), length(candidate.nodes))
 
     # want 2nd added node to reduce n.comp more, etc.

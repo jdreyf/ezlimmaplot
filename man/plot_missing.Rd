@@ -4,7 +4,13 @@
 \alias{plot_missing}
 \title{Plot missingness probability against average log abundance}
 \usage{
-plot_missing(object, name = NA, alpha = 0.5, link = c("logit", "probit"))
+plot_missing(
+  object,
+  name = NA,
+  alpha = 0.5,
+  link = c("logit", "probit"),
+  family = c("quasibinomial", "binomial")
+)
 }
 \arguments{
 \item{object}{Matrix-like object with features (e.g. genes) as rows and samples as columns.}
@@ -14,6 +20,10 @@ plot_missing(object, name = NA, alpha = 0.5, link = c("logit", "probit"))
 \item{alpha}{Transparency of color for data points. The regression line uses half this transparency.}
 
 \item{link}{Binomial link to use. Possibilities are logit or probit.}
+
+\item{family}{Either \code{"quasibinomial"}, which allows for overdispersion, i.e. missingness that varies more between
+analytes than a binomial distribution allows, or \code{"binomial"}. The p-value is from a t-test for quasibinomial and a z-test
+for binomial.}
 }
 \value{
 Invisibly, a ggplot object.

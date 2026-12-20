@@ -71,3 +71,15 @@ test_that("ggplot properties ", {
   expect_equal(pp4$ggplot$scales$scales[[1]]$limits[2], max(abs(feat.tab[, stat.colnm]), na.rm = TRUE))
   expect_equal(pp4$ggplot$scales$scales[[1]]$limits[1], -max(abs(feat.tab[, stat.colnm]), na.rm = TRUE))
 })
+
+test_that("connector nodes are ranked using alternative", {
+  ft <- data.frame(row.names=c("a", "b", "n", "z"), stat=c(9, 8, -5, 0.1), sym=c("a", "b", "n", "z"))
+  # n & z each connect a and b
+  g <- edgelist2graph(rbind(c("a", "n"), c("n", "b"), c("a", "z"), c("z", "b")))
+  G1 <- list(name="p", description="p", genes=c("a", "b", "n", "z"))
+  nodes <- function(ft, alt) igraph::V(plot_pwy_network(ft, G1, g, "stat", "sym", ntop=2, alternative=alt, plot=FALSE)$gg.pwy)$name
+  expect_setequal(nodes(ft, "two.sided"), c("a", "b", "n"))
+  expect_setequal(nodes(ft, "greater"), c("a", "b", "z"))
+  ft$stat[1:2] <- c(-9, -8)
+  expect_setequal(nodes(ft, "less"), c("a", "b", "n"))
+})

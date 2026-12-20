@@ -31,3 +31,18 @@ test_that("plot man vdiffr", {
   expect_doppelganger_local("g1", pm)
 })
 
+
+test_that("numeric 0/1 exposure gets a regression line per group", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  E <- stats::setNames(c(0, 0, 0, 1, 1, 1), colnames(M))
+  Y <- stats::setNames(pheno$covar_num, colnames(M))
+  pm <- plot_man(E=E, M=M[1,,drop=FALSE], Y=Y, name=NA)
+  expect_length(unique(ggplot2::layer_data(pm, 2)$group), 2)
+  pm <- plot_man(E=E, M=M[1,,drop=FALSE], Y=Y, name=NA, manual.color=c("red", "blue"))
+  expect_setequal(ggplot2::layer_data(pm, 1)$colour, c("red", "blue"))
+  # continuous exposure stays continuous
+  # ggplot2 warns that a continuous color has one regression line
+  pm <- suppressWarnings(plot_man(E=stats::setNames(1:6, colnames(M)), M=M[1,,drop=FALSE], Y=Y, name=NA))
+  expect_true(is.numeric(pm$data$Exposure))
+})

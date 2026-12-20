@@ -28,6 +28,9 @@ plot_man <- function(E, M, Y, name="top_mediators", main.v="", xlab = "Log2 abun
     grDevices::pdf(paste0(name, ".pdf"))
     on.exit(grDevices::dev.off())
   }
+  # a numeric exposure with 2 values, e.g. 0/1, is groups, so each gets its own color & regression line
+  if (is.numeric(E) && (length(unique(E)) <= 2 || !is.null(manual.color))) E <- factor(E)
+
   for (ind in 1:nrow(M)){
     M2p <- data.frame(Exposure = E, Exprs = M[ind, ], Outcome=Y)
     ggp <- ggplot2::ggplot(data = M2p, mapping = ggplot2::aes(x = Exprs, y = Outcome, color=Exposure)) +
