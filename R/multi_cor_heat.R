@@ -26,8 +26,8 @@ multi_cor_heat <- function(tab, object, pheno.tab=NULL, labrows=rownames(object)
   # name recycled value, since labrows must be named if it's not rownames(object)
   if (length(labrows)==1) labrows <- stats::setNames(rep(x=labrows, nrow(object)), nm=rownames(object))
   stopifnot(length(labrows)==nrow(object), names(labrows)==rownames(object))
-  if (any(labrows != rownames(object))) stopifnot(!is.null(names(labrows)))
-  if (all(labrows == rownames(object))) names(labrows) <- rownames(object)
+  # labrows can have NAs
+  if (isTRUE(all(labrows == rownames(object)))) names(labrows) <- rownames(object) else stopifnot(!is.null(names(labrows)))
 
   p.cols <- grep(paste0("\\.p$"), colnames(tab), value=TRUE)
   cor.names <- sub(paste0("\\.(p)$"), "", p.cols)
@@ -38,8 +38,10 @@ multi_cor_heat <- function(tab, object, pheno.tab=NULL, labrows=rownames(object)
   object <- object[rows.int,, drop=FALSE]
   labrows <- labrows[rows.int]
 
-  if (!is.na(name)) {
-    grDevices::pdf(paste0(name, ".pdf"))
+  if (length(labcols)==1) labcols <- rep(x=labcols, ncol(object))
+
+  if (plot && !is.na(name)) {
+    grDevices::pdf(paste0(name, ".pdf"), width = ifelse(is.na(width), 7, width), height = ifelse(is.na(height), 7, height))
     on.exit(grDevices::dev.off())
   }
   # align to all columns of object before they are subset or reordered; ezheat then matches them by name

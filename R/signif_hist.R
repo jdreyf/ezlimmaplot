@@ -57,11 +57,12 @@ signif_hist <- function(tab, p.suffix="p", fdr.suffix="FDR", sep=".", pi0 = FALS
         if (!requireNamespace("limma", quietly = TRUE)){
           stop("Package 'limma' needed to estimate pi0. Please install it.", call. = FALSE)
         }
-        prop.null <- limma::propTrueNull(tab[,p.col], method = "convest")
+        prop.null <- limma::propTrueNull(stats::na.omit(tab[,p.col]), method = "convest")
         subtitle <- paste("Proportion of True Null = ", signif(prop.null, 3))
       }
       tab.pv <- tab[,p.col]
-      graphics::hist(tab.pv, breaks=20, xlab="P-value", main=prefix, sub = subtitle)
+      graphics::hist(tab.pv, breaks=seq(0, 1, by=0.05), xlab="P-value", main=prefix, sub = subtitle)
+      # expected count per bin, since bins have width 0.05
       graphics::abline(h=0.05*length(tab.pv[!is.na(tab.pv)]), lty=3)
       graphics::legend(x="topright", legend="Random", lty=3, bty="n")
 

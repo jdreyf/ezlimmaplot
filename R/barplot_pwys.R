@@ -15,7 +15,7 @@
 barplot_pwys <- function(tab, prefix.v=NULL, name = NA, width = 10, height = 4, ntop = 20, direction = c("Up", "Down"), pwys_nm_size = 100){
   if (is.null(prefix.v)){
     p.colnms <- ezlimma:::grep_cols(tab=tab, p.cols="p")
-    p.colnms <- p.colnms[!grepl("Mixed", p.colnms)]
+    p.colnms <- p.colnms[!grepl("(\\.|^)Mixed\\.p$", p.colnms)]
     prefix.v <- gsub(pattern = "(\\.|^)p$", replacement = "", x=p.colnms)
     stopifnot(sapply(tab[, grep("Direction$", colnames(tab)), drop=FALSE], FUN=function(vv) all(direction %in% vv )))
   } else {
@@ -33,7 +33,8 @@ barplot_pwys <- function(tab, prefix.v=NULL, name = NA, width = 10, height = 4, 
 
   for (prefix in prefix.v){
     tab.sub <- tab[, c("NGenes", paste(prefix, c("Direction", "p"), sep = ".")), drop=FALSE]
-    colnames(tab.sub) <- gsub(paste0(prefix, "."), "", colnames(tab.sub))
+    colnames(tab.sub) <- c("NGenes", "Direction", "p")
+    tab.sub$neglog10p <- neglog10_sig(tab.sub$p)
     tab.sub <- tab.sub[order(tab.sub$p), ]
 
     for(d in direction) {
@@ -41,7 +42,6 @@ barplot_pwys <- function(tab, prefix.v=NULL, name = NA, width = 10, height = 4, 
       dat2p <- dat2p[1:min(ntop, nrow(dat2p)),, drop=FALSE]
       dat2p$Pathway <- factor(rownames(dat2p), levels = rev(rownames(dat2p)))
       dat2p$NGenes <- paste0("(", dat2p$NGenes, ")")
-      dat2p$neglog10p <- - log10(dat2p$p)
 
       ggp <- ggplot2::ggplot(dat2p, mapping=ggplot2::aes(Pathway, neglog10p)) + ggplot2::theme_bw() + ggplot2::coord_flip() +
         ggplot2::scale_x_discrete(labels = pwy.labs)

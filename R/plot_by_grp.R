@@ -51,6 +51,8 @@ plot_by_grp <- function(object, grp, name="topgenes", width=7, height=7, main.v=
 
       if (type=="dot") {
         binwidth <- (max(object2p$Exprs) - min(object2p$Exprs))/bins
+        # if all values are the same, dots would have no size
+        if (isTRUE(binwidth == 0)) binwidth <- 1/bins
         ggp <- ggp + ggplot2::geom_dotplot(mapping=ggplot2::aes(fill=Group), binaxis="y", stackdir="center",
                                            binwidth=binwidth, dotsize=dotsize)
         if (add.se) { ggp <- ggp + ggplot2::stat_summary(fun.data=ggplot2::mean_se, geom="crossbar", width=0.3) }

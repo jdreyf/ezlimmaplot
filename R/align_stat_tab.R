@@ -21,3 +21,23 @@ align_stat_tab <- function(stat.tab, object){
   colnames(stat.tab) <- obj.nms
   stat.tab
 }
+
+#' Align stat.tab to rows of object
+#'
+#' Select the rows of \code{stat.tab} that correspond to the plotted rows of \code{object}.
+#'
+#' @param rows Integer indices of the rows of \code{object} to plot.
+#' @inheritParams ezheat
+#' @return \code{stat.tab} with one row per element of \code{rows}.
+
+align_stat_rows <- function(stat.tab, object, rows){
+  if (identical(rownames(stat.tab), rownames(object))) return(stat.tab[rows,, drop=FALSE])
+  nms <- rownames(object)[rows]
+  # match is exact, whereas indexing a data frame by row name allows partial matching
+  ind <- match(nms, rownames(stat.tab))
+  if (anyNA(ind)) stop("stat.tab has no row for: ", paste(utils::head(nms[is.na(ind)]), collapse=", "), ".", call. = FALSE)
+  if (anyDuplicated(nms) || any(nms %in% rownames(stat.tab)[duplicated(rownames(stat.tab))])){
+    stop("stat.tab cannot be aligned to object, because row names are duplicated and in a different order.", call. = FALSE)
+  }
+  stat.tab[ind,, drop=FALSE]
+}

@@ -80,9 +80,15 @@ ezheat <- function(object, pheno.df=NULL, labrows=NULL, labcols=colnames(object)
     stopifnot(ncol(object)==nrow(pheno.df), colnames(object)==rownames(pheno.df), !is.null(rownames(pheno.df)), !is.null(colnames(object)))
   }
   # ok if labrows NULL
-  labrows <- prune_mat(object, labrows = labrows, only.labrows = only.labrows, unique.rows = unique.rows, ntop = ntop,
-                   na.lab=na.lab, verbose=verbose)
-  mat <- object[names(labrows),, drop=FALSE]
+  stopifnot(names(labrows)==rownames(object))
+  # track rows by position, since row names can be duplicated
+  row.ids <- as.character(seq_len(nrow(object)))
+  labrows <- prune_mat(`rownames<-`(object, row.ids), labrows = stats::setNames(labrows, nm=row.ids), only.labrows = only.labrows,
+                       unique.rows = unique.rows, ntop = ntop, na.lab=na.lab, verbose=verbose)
+  rows <- as.integer(names(labrows))
+  names(labrows) <- rownames(object)[rows]
+  mat <- object[rows,, drop=FALSE]
+  if (!is.null(stat.tab)) stat.tab <- align_stat_rows(stat.tab=stat.tab, object=object, rows=rows)
 
   mat_has_na <- any(is.na(mat))
 
@@ -96,7 +102,10 @@ ezheat <- function(object, pheno.df=NULL, labrows=NULL, labcols=colnames(object)
     mat <- t(scale(x=t(mat), scale=FALSE))
     main <- paste("Centered", main)
   } else if (sc=="z") {
+    mat.obs <- !is.na(mat)
     mat <- t(scale(x=t(mat), center=TRUE, scale=TRUE))
+    # rows without variance are at their mean, but scale gives NaN
+    mat[mat.obs & is.nan(mat)] <- 0
     main <- paste("Z-scored", main)
   }
 
@@ -111,7 +120,7 @@ ezheat <- function(object, pheno.df=NULL, labrows=NULL, labcols=colnames(object)
   }
 
   #reorder for heat w/o dendro
-  if (reorder_rows){
+  if (reorder_rows && nrow(mat) > 1){
     # keep euclidean like before unless there are NAs
     if (mat_has_na){
       dist.mat <- na_cor_dist(mat, what = "rows")
@@ -121,9 +130,10 @@ ezheat <- function(object, pheno.df=NULL, labrows=NULL, labcols=colnames(object)
     hc <- stats::hclust(dist.mat, method = "ward.D2")
     mat <- mat[hc$order,, drop = FALSE]
     labrows <- labrows[hc$order]
+    if (!is.null(stat.tab)) stat.tab <- stat.tab[hc$order,, drop = FALSE]
   }
 
-  if (reorder_cols){
+  if (reorder_cols && ncol(mat) > 1){
     if (mat_has_na){
       dist.mat <- na_cor_dist(t(mat), what = "columns")
     } else {
@@ -140,7 +150,6 @@ ezheat <- function(object, pheno.df=NULL, labrows=NULL, labcols=colnames(object)
 
   asterisk <- matrix(data = "", nrow = nrow(mat), ncol = ncol(mat))
   if (!is.null(stat.tab) & !is.null(cutoff)){
-    stat.tab <- stat.tab[rownames(mat),, drop=FALSE]
     stopifnot(dim(stat.tab) == dim(mat), !is.na(stat.tab))
     asterisk[stat.tab < cutoff] <- "*"
   } else {

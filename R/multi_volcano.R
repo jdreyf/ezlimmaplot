@@ -19,23 +19,24 @@ multi_volcano <- function(tab, lab.col='Gene.Symbol', ntop.sig=0, ntop.lfc=0, al
   type.sig <- match.arg(type.sig)
   lfc.cols <- grep(paste0("\\", sep, "logFC$"), colnames(tab))
   if (length(lfc.cols)==0) stop("No logFC columns detected.")
-  if (type.sig=="p"){
-    sig.cols <- grep(paste0("\\", sep, "p"), colnames(tab))
-  } else {
-    sig.cols <- grep(paste0("\\", sep, "FDR"), colnames(tab))
-  }
-  if (length(sig.cols)==0) stop("No significance columns with suffix ", type.sig, " detected.")
   #use logFC cols instead of p cols to get contr.names, in case tab also has cor cols, whose p cols are not wanted
   contr.names <- sub(paste0("\\", sep, "(logFC)$"), "", colnames(tab)[lfc.cols])
+  if (type.sig=="p"){
+    sig.cols <- paste0(contr.names, sep, "p")
+  } else {
+    sig.cols <- paste0(contr.names, sep, "FDR")
+  }
+  sig.cols <- intersect(sig.cols, colnames(tab))
+  if (length(sig.cols)==0) stop("No significance columns with suffix ", type.sig, " detected.")
 
   if(same.scale){
-    x.bound <- max(abs(tab[,lfc.cols]))
-    y.bound <- max(-log10(tab[,sig.cols]))
+    x.bound <- max(abs(tab[,lfc.cols]), na.rm=TRUE)
+    y.bound <- max(sapply(sig.cols, function(cc) max(suppressMessages(neglog10_sig(tab[,cc])), na.rm=TRUE)))
   } else {
     x.bound <- y.bound <- NULL
   }
 
-  if (!is.na(name)) {
+  if (plot && !is.na(name)) {
     grDevices::pdf(paste0(name, ".pdf"))
     on.exit(grDevices::dev.off())
   }

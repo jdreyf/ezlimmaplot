@@ -18,7 +18,7 @@ multi_covar_pca <- function(object, pheno.df, name='covar_pca', grp.var='grp', c
   stopifnot(c(grp.var, covars) %in% colnames(pheno.df))
   pca.lst <- list()
 
-  if (!is.na(name)){
+  if (plot && !is.na(name)){
     grDevices::pdf(paste0(name, ".pdf"))
     on.exit(grDevices::dev.off())
   }

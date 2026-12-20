@@ -28,23 +28,27 @@ bubbleplot_pwys <- function(tab, prefix.v=NULL, name = NA, type.sig=c("p", "FDR"
   # extract prefix
   if (is.null(prefix.v)){
     p.colnms <- ezlimma:::grep_cols(tab=tab, p.cols="p")
-    p.colnms <- p.colnms[!grepl("Mixed", p.colnms)]
+    p.colnms <- p.colnms[!grepl("(\\.|^)Mixed\\.p$", p.colnms)]
     prefix.v <- gsub(pattern = "(\\.|^)p$", replacement = "", x=p.colnms)
   }
   stopifnot(sapply(tab[, paste0(prefix.v, ".Direction"), drop=FALSE], FUN=function(vv) all(vv %in% c("Up", "Down") )))
 
+  dir.v <- switch(mixed, include = c("Up", "Down", "Mixed"), exclude = c("Up", "Down"), only = "Mixed")
+
+  if (type.sig == "FDR" && !any(grepl("(\\.|^)FDR$", colnames(tab)))) stop("tab has no FDR columns.", call. = FALSE)
+  ds <- pivot_roast_longer(tab=tab, prefix.v = prefix.v, direction.v = dir.v) |>
+    dplyr::filter(!!rlang::sym(type.sig) < cut.sig)
+  if (nrow(ds) == 0) stop(paste("All", type.sig, ">=", cut.sig))
+  cmprs.v <- ds |> dplyr::pull(Comparison) |> unique()
+
+  ds$nlg10sig <- neglog10_sig(ds[[type.sig]])
+
+  # open PDF after the checks, so that an error does not overwrite an existing figure
   if (!is.na(name)){
     name <- paste0(name, "_bubbleplots.pdf")
     grDevices::pdf(name, width=width, height=height)
     on.exit(grDevices::dev.off())
   }
-
-  dir.v <- switch(mixed, include = c("Up", "Down", "Mixed"), exclude = c("Up", "Down"), only = "Mixed")
-
-  ds <- pivot_roast_longer(tab=tab, prefix.v = prefix.v, direction.v = dir.v) |>
-    dplyr::filter(!!rlang::sym(type.sig) < cut.sig)
-  if (nrow(ds) == 0) stop(paste("All", type.sig, ">=", cut.sig))
-  cmprs.v <- ds |> dplyr::pull(Comparison) |> unique()
 
   ggp.lst <- list()
   for (cmpr in cmprs.v){
@@ -56,8 +60,8 @@ bubbleplot_pwys <- function(tab, prefix.v=NULL, name = NA, type.sig=c("p", "FDR"
     pwy.max.nchar.tmp <- ds.tmp |> dplyr::pull(Pwy) |> (\(pwys) pwy.labs[pwys])() |> nchar() |> max()
 
     ggp <- ggplot2::ggplot(data = ds.tmp, mapping=ggplot2::aes(x=100*Prop_p05, y=factor(Pwy, levels = rev(unique(Pwy)), ordered = TRUE),
-                                                           size = NSig, color = -log10(!!rlang::sym(type.sig)))) +
-      ggplot2::geom_point() + ggplot2::xlab("DE percent") + ggplot2::ylab(NULL) + ggplot2::ggtitle(cmpr) +
+                                                           size = NSig, color = nlg10sig)) +
+      ggplot2::geom_point() + ggplot2::xlab("DE percent") + ggplot2::ylab(NULL) + ggplot2::ggtitle(cmpr) + ggplot2::labs(color = paste0("-log10(", type.sig, ")")) +
       ggplot2::scale_size(range = c(9, 14)) + ggplot2::scale_x_continuous(expand = ggplot2::expansion(add = 3)) +
       ggplot2::scale_y_discrete(labels = \(pwys) scales::label_wrap(width = ceiling(pwy.max.nchar.tmp/2) + 10)(pwy.labs[pwys])) +
       ggplot2::guides(color = ggplot2::guide_colorbar(order = 1)) +

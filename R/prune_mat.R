@@ -17,13 +17,12 @@ prune_mat <- function(object, labrows=rownames(object), only.labrows=FALSE, uniq
     if (length(na.sym.ind) > 0){
       if (verbose) message("Removing ", length(na.sym.ind), " rows without gene labrows.")
       ret <- ret[-na.sym.ind]
-      object <- object[-na.sym.ind,]
     }
   }
   if (unique.rows){
-    dup <- duplicated(ret)
+    # missing labels do not mean that rows are the same
+    dup <- duplicated(ret) & !(is.na(ret) | ret %in% na.lab)
     if (verbose) message("Removing ", sum(dup), " rows with duplicated names.")
-    object <- object[!dup,]
     ret <- ret[!dup]
   }
   if (!is.null(ntop)){

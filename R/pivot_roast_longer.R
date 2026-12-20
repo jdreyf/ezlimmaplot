@@ -16,6 +16,7 @@ pivot_roast_longer <- function(tab, prefix.v, direction.v = c("Up", "Down", "Mix
   for (prefix in prefix.v){
     for (dir.tmp in direction.v){
       col.lab.nm <- paste(prefix, dir.tmp, sep=".")
+      p.prefix <- prefix
       if (dir.tmp != "Mixed"){
         prop.suffix <- paste0("Prop", dir.tmp, "P05")
         dir.col.tmp <- paste0(prefix, ".Direction")
@@ -29,12 +30,13 @@ pivot_roast_longer <- function(tab, prefix.v, direction.v = c("Up", "Down", "Mix
         # stopifnot(paste(prefix, prop.suffix.v, sep=".") %in% colnames(tab.tmp))
         # prop.v <- rowSums(tab.tmp[, paste(prefix, prop.suffix.v, sep=".")])
         prop.v <- tab.tmp |> dplyr::select(!!!rlang::syms(paste(prefix, prop.suffix.v, sep="."))) |> rowSums()
-        prefix <- paste(prefix, "Mixed", sep=".")
+        p.prefix <- paste(prefix, "Mixed", sep=".")
       }
+      # ezlimma does not return FDR if there is only one pathway
       ds <- dplyr::bind_rows(ds, dplyr::bind_cols(Comparison = col.lab.nm, Pwy = rownames(tab.tmp), Prop_p05 = prop.v,
                                                   NSig = round(tab.tmp$NGenes * prop.v),
-                                                  p=tab.tmp |> dplyr::pull(!!rlang::sym(paste0(prefix, ".p"))),
-                                                  FDR=tab.tmp |> dplyr::pull(!!rlang::sym(paste0(prefix, ".FDR"))) ))
+                                                  p=tab.tmp |> dplyr::pull(!!rlang::sym(paste0(p.prefix, ".p"))),
+                                                  FDR=if (paste0(p.prefix, ".FDR") %in% colnames(tab.tmp)) tab.tmp[[paste0(p.prefix, ".FDR")]] else NA_real_ ))
     }
   }
   ds

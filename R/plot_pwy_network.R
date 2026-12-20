@@ -50,6 +50,8 @@ plot_pwy_network <- function(feat.tab, G.pwy, gr, stat.colnm, annot.colnm, ntop 
             igraph::is_simple(gr), is.numeric(ntop), ntop>=2, is.logical(repel), is.logical(plot), is.numeric(seed))
 
   pwy.nm <- G.pwy$name
+  # repeated genes would count more than once toward ntop
+  G.pwy$genes <- unique(G.pwy$genes)
   n.nona <- sum(!is.na(feat.tab[G.pwy$genes, stat.colnm]))
   if (n.nona == 0) stop("All pathway nodes are NA", call. = FALSE) else ntop <- min(ntop, n.nona)
 

@@ -16,7 +16,12 @@ sif2edgelist <- function(sif, rm.ids="CHEBI:15377"){
   }))
   if (length(rm.rows) > 0) sif <- sif[-rm.rows,,drop=FALSE]
   #some interactions are A->B and duplicated as B->A
-  sif <- as.matrix(sif[,c(1,3)],drop=FALSE)
+  sif <- as.matrix(sif[,c(1,3),drop=FALSE])
+  miss <- rowSums(is.na(sif)) > 0
+  if (any(miss)){
+    message("Removing ", sum(miss), " edge(s) with a missing node.")
+    sif <- sif[!miss,,drop=FALSE]
+  }
   sif <- t(apply(sif, MARGIN=1, FUN=sort))
   #don't use which() in case none are duplicated
   sif <- sif[!duplicated(sif),,drop=FALSE]

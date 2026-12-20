@@ -67,7 +67,11 @@ ezvolcano <- function(tab, lfc.col=NA, sig.col=NA, lab.col='Gene.Symbol', ntop.s
     } else {
       sig.col <- paste0(comparison, sep, 'FDR')
     }
-    if (!is.na(name)) name <- paste(comparison, name, sep='_')
+    if (!is.na(name)) {
+      # name can include a folder
+      nm.tmp <- paste(comparison, basename(name), sep='_')
+      name <- if (dirname(name) == ".") nm.tmp else file.path(dirname(name), nm.tmp)
+    }
   }
 
   stopifnot(ntop.sig==as.integer(ntop.sig), lfc.col %in% colnames(tab), sig.col %in% colnames(tab),
@@ -77,7 +81,7 @@ ezvolcano <- function(tab, lfc.col=NA, sig.col=NA, lab.col='Gene.Symbol', ntop.s
   lab.v <- if (have.labs) as.character(tab[[lab.col]]) else rep(NA_character_, nrow(tab))
 
   # There is no need for prefixing !!! or !! or {{ with rlang::. These operators are not function calls, they are specially interpreted by rlang in data-masked arguments.
-  tab <- data.frame(tab, nlg10sig = -log10(tab[,sig.col]), check.names = FALSE) |>
+  tab <- data.frame(tab, nlg10sig = neglog10_sig(tab[,sig.col]), check.names = FALSE) |>
     dplyr::mutate(rnm = rownames(tab),
                   drctn.ann.color = ifelse(!!rlang::sym(lfc.col) > 0, up.ann.color, down.ann.color),
                   drctn.cut.color = ifelse(!!rlang::sym(lfc.col) > 0, up.cut.color, down.cut.color),
@@ -101,8 +105,8 @@ ezvolcano <- function(tab, lfc.col=NA, sig.col=NA, lab.col='Gene.Symbol', ntop.s
                   shape.point = dplyr::case_when(map.grp == "annot" ~ 19, .default = shape))
 
   # want symmetric x-axis
-  if (is.null(x.bound)) x.bound <- max(abs(tab[,lfc.col]))
-  if (is.null(y.bound)) y.bound <- max(tab[,'nlg10sig'])
+  if (is.null(x.bound)) x.bound <- max(abs(tab[,lfc.col]), na.rm=TRUE)
+  if (is.null(y.bound)) y.bound <- max(tab[,'nlg10sig'], na.rm=TRUE)
 
   # construct ggplot object
   vol <- ggplot2::ggplot(data=tab, mapping=ggplot2::aes(x=!!rlang::sym(lfc.col), y = nlg10sig, color = color.point, alpha=alpha.point, shape=shape.point)) +

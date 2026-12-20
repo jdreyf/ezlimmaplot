@@ -23,7 +23,7 @@ eztsne<- function(object, pheno.df, name='tsne', check_duplicates=FALSE, pca=TRU
                      theta=theta, dims=2, initial_dims=initial_dims, max_iter=max_iter)
   tsne1 <- as.data.frame(tsne1$Y)
   colnames(tsne1) <- c("tSNE1", "tSNE2")
-  dat <- data.frame(pheno.df, tsne1)
+  dat <- data.frame(pheno.df, tsne1, check.names=FALSE)
 
   dots <- list(...)
   if (is.null(names(dots))){
@@ -38,7 +38,7 @@ eztsne<- function(object, pheno.df, name='tsne', check_duplicates=FALSE, pca=TRU
   }
 
   width <- 7 + n / 12
-  if (!is.na(name)){
+  if (plot && !is.na(name)){
     grDevices::pdf(paste0(name, ".pdf"), width=width, height=7)
     on.exit(grDevices::dev.off())
   }
@@ -69,7 +69,7 @@ eztsne<- function(object, pheno.df, name='tsne', check_duplicates=FALSE, pca=TRU
   }
 
   if(!is.null(manual.color)) qp <- qp + ggplot2::scale_colour_manual(values=manual.color)
-  if(!is.null(manual.shape)) qp <- qp + ggplot2::scale_shape_manual(values=manual.shape)
+  if(!is.null(manual.shape)) qp <- qp + ggplot2::scale_shape_manual(values=manual.shape) else qp <- add_shapes(qp, dat=dat, shape=dots[["shape"]])
 
   if (plot) graphics::plot(qp)
 

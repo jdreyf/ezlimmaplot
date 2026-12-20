@@ -36,29 +36,33 @@ dotplot_pwys <- function(tab, prefix.v=NULL, name = NA, type.sig=c("p", "FDR"), 
   # extract prefix
   if (is.null(prefix.v)){
     p.colnms <- ezlimma:::grep_cols(tab=tab, p.cols="p")
-    p.colnms <- p.colnms[!grepl("Mixed", p.colnms)]
+    p.colnms <- p.colnms[!grepl("(\\.|^)Mixed\\.p$", p.colnms)]
     prefix.v <- gsub(pattern = "(\\.|^)p$", replacement = "", x=p.colnms)
   }
   stopifnot(sapply(tab[, paste0(prefix.v, ".Direction"), drop=FALSE], FUN=function(vv) all(vv %in% c("Up", "Down") )))
 
+  dir.v <- switch(mixed, include = c("Up", "Down", "Mixed"), exclude = c("Up", "Down"), only = "Mixed")
+  col.labs <- paste(rep(prefix.v, each=length(dir.v)), dir.v, sep=".")
+
+  if (type.sig == "FDR" && !any(grepl("(\\.|^)FDR$", colnames(tab)))) stop("tab has no FDR columns.", call. = FALSE)
+  ds <- pivot_roast_longer(tab=tab, prefix.v = prefix.v, direction.v = dir.v)
+
+  # filter out non-significant comparison x pathway rows
+  # could do this in for loop separately for Mixed and not Mixed, but here I only need to do it once
+  # then subset to 1st ntop rows: this does not cause error or warning even if ntop > nrow(ds)
+  if (reorder.rows) ds <- ds |> dplyr::arrange(!!rlang::sym(type.sig)) else ds <- ds |> dplyr::arrange(match(Pwy, rownames(tab)))
+  ds <- ds |> dplyr::filter(!!rlang::sym(type.sig) < cut.sig)
+  ds <- ds |> dplyr::filter(Pwy %in% (ds |> dplyr::slice(1:ntop) |> dplyr::pull(Pwy)))
+  if (nrow(ds) == 0) stop("No pathways had ", type.sig, " < ", cut.sig, ".")
+  ds$nlg10sig <- neglog10_sig(ds[[type.sig]])
+
+  # open PDF after the checks, so that an error does not overwrite an existing figure
   if (!is.na(name)){
     name <- paste0(name, "_dotplot.pdf")
     grDevices::pdf(name, width=width, height=height)
     on.exit(grDevices::dev.off())
   }
 
-  dir.v <- switch(mixed, include = c("Up", "Down", "Mixed"), exclude = c("Up", "Down"), only = "Mixed")
-  col.labs <- paste(rep(prefix.v, each=length(dir.v)), dir.v, sep=".")
-
-  ds <- pivot_roast_longer(tab=tab, prefix.v = prefix.v, direction.v = dir.v)
-
-  # filter out non-significant comparison x pathway rows
-  # could do this in for loop separately for Mixed and not Mixed, but here I only need to do it once
-  # then subset to 1st ntop rows: this does not cause error or warning even if ntop > nrow(ds)
-  if (reorder.rows) ds <- ds |> dplyr::arrange(!!rlang::sym(type.sig))
-  ds <- ds |> dplyr::filter(!!rlang::sym(type.sig) < cut.sig)
-  ds <- ds |> dplyr::filter(Pwy %in% (ds |> dplyr::slice(1:ntop) |> dplyr::pull(Pwy)))
-  if (nrow(ds) == 0) stop("No pathways had ", type.sig, " < ", cut.sig, ".")
   pwy.max.nchar <- ds |> dplyr::pull(Pwy) |> (\(pwys) pwy.labs[pwys])() |> nchar() |> max()
 
   # i probably need to modify the font and/or use str_wrap() for long pwy nms
@@ -70,8 +74,8 @@ dotplot_pwys <- function(tab, prefix.v=NULL, name = NA, type.sig=c("p", "FDR"), 
   # it looks like it could split onto >2 lines
   ggp <- ggplot2::ggplot(data = ds, mapping=ggplot2::aes(x=factor(Comparison, levels = col.labs, ordered = TRUE),
                                                          y=factor(Pwy, levels = rev(unique(Pwy)), ordered = TRUE),
-                                                         size = -log10(!!rlang::sym(type.sig)), color=Prop_p05)) +
-    ggplot2::geom_point() + ggplot2::xlab(NULL) + ggplot2::ylab(NULL) + ggplot2::labs(color = colorbar.title) +
+                                                         size = nlg10sig, color=Prop_p05)) +
+    ggplot2::geom_point() + ggplot2::xlab(NULL) + ggplot2::ylab(NULL) + ggplot2::labs(color = colorbar.title, size = paste0("-log10(", type.sig, ")")) +
     ggplot2::scale_size(range = c(4, 10)) +
     ggplot2::scale_x_discrete(guide = ggplot2::guide_axis(angle = 45)) +
     ggplot2::scale_y_discrete(labels = \(pwys) scales::label_wrap(width = ceiling(pwy.max.nchar/2) + 10)(pwy.labs[pwys])) +

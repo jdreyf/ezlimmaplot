@@ -57,13 +57,18 @@ ezvenn <- function(tab, prefix.v=NULL, p.cutoff = NULL, fdr.cutoff = NULL, logfc
     tab.sig <- (tab.sig < p.cutoff)
   }
 
+  logfc.col <- paste0(prefix.v, ".logFC")
+  if (!is.null(logfc.cutoff) && !all(logfc.col %in% colnames(tab))){
+    stop("logfc.cutoff cannot be applied, because these logFC columns are not in tab: ",
+         paste(setdiff(logfc.col, colnames(tab)), collapse=", "), ".", call. = FALSE)
+  }
+
   if (!is.na(name) & plot){
     name <- paste0(name, "_venn.pdf")
     grDevices::pdf(name)
     on.exit(grDevices::dev.off())
   }
 
-  logfc.col <- paste0(prefix.v, ".logFC")
   if (all(logfc.col %in% colnames(tab))){
     tab.logfc <- tab[, logfc.col, drop=FALSE]
     if(!is.null(logfc.cutoff)){

@@ -11,7 +11,8 @@
 extract_prefix <- function(nm, suffix="p", sep="."){
   stopifnot(sep %in% c(".", "_") || is.na(sep))
 
-  if (length(grep(paste0("\\", sep), nm)) == 0){
+  # other columns, such as Gene.Symbol, can have sep
+  if (length(grep(paste0("\\", sep), nm)) == 0 || (suffix %in% nm && !any(endsWith(nm, paste0(sep, suffix))))){
     sep <- NA
     message("Name separator 'sep' not found, so treated as NA.")
   }
