@@ -22,8 +22,9 @@ plot_missing(
 \item{link}{Binomial link to use. Possibilities are logit or probit.}
 
 \item{family}{Either \code{"quasibinomial"}, which allows for overdispersion, i.e. missingness that varies more between
-analytes than a binomial distribution allows, or \code{"binomial"}. The p-value is from a t-test for quasibinomial and a z-test
-for binomial.}
+analytes than a binomial distribution allows, or \code{"binomial"}. For quasibinomial, the dispersion is estimated from the
+deviance residuals and set to at least 1, since a dispersion below 1 is an artifact of analytes with fitted proportions near 0 or 1,
+and the p-value is from a t-test. For binomial, the p-value is from a z-test.}
 }
 \value{
 Invisibly, a ggplot object.

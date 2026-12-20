@@ -6,11 +6,9 @@
 #' @param alpha Transparency of color for data points. The regression line uses half this transparency.
 #' @param link Binomial link to use. Possibilities are logit or probit.
 #' @param family Either \code{"quasibinomial"}, which allows for overdispersion, i.e. missingness that varies more between
-#' analytes than a binomial distribution allows, or \code{"binomial"}. The p-value is from a t-test for quasibinomial and a z-test
-#' for binomial.
-#' @param family Either \code{"quasibinomial"}, which allows for overdispersion, i.e. missingness that varies more between
-#' analytes than a binomial distribution allows, or \code{"binomial"}. The p-value is from a t-test for quasibinomial and a z-test
-#' for binomial.
+#' analytes than a binomial distribution allows, or \code{"binomial"}. For quasibinomial, the dispersion is estimated from the
+#' deviance residuals and set to at least 1, since a dispersion below 1 is an artifact of analytes with fitted proportions near 0 or 1,
+#' and the p-value is from a t-test. For binomial, the p-value is from a z-test.
 #' @inheritParams ezheat
 #' @return Invisibly, a ggplot object.
 #' @export
@@ -25,10 +23,16 @@ plot_missing <- function(object, name=NA, alpha=0.5, link=c("logit", "probit"), 
   # na.logit <- log2(na.prop/(1 - na.prop))
   mu <- rowMeans(object, na.rm=TRUE)
   # each proportion is out of ncol(object) samples, so it needs this weight for a valid standard error & p-value
-  fm <- stats::glm(na.prop ~ mu, family=switch(family, quasibinomial=stats::quasibinomial(link = link), binomial=stats::binomial(link = link)),
-                   weights = rep(ncol(object), length(mu)))
-  # 4th column is Pr(>|t|) for quasibinomial & Pr(>|z|) for binomial
-  pv.mu <- summary(fm)$coefficients["mu", 4]
+  fm <- stats::glm(na.prop ~ mu, family=stats::binomial(link = link), weights = rep(ncol(object), length(mu)))
+  if (family == "quasibinomial"){
+    # the Pearson estimate used by stats::quasibinomial() blows up when fitted proportions are near 0 or 1, so use deviance;
+    # a dispersion below 1 would make the p-value smaller than the binomial one
+    dispersion <- max(1, stats::deviance(fm)/stats::df.residual(fm))
+    coef.mu <- stats::coef(summary(fm, dispersion = dispersion))["mu", ]
+    pv.mu <- 2*stats::pt(-abs(coef.mu["Estimate"]/coef.mu["Std. Error"]), df = stats::df.residual(fm))
+  } else {
+    pv.mu <- stats::coef(summary(fm))["mu", "Pr(>|z|)"]
+  }
   pv.ttle <- ifelse(pv.mu < 10**-15, "p < 10^(-15)", paste("p =", signif(pv.mu, 3)))
 
   xx <- seq(from=min(mu), to=max(mu), length.out=10**3)
