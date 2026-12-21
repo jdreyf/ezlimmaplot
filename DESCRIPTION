@@ -27,7 +27,8 @@ Imports:
 	Rtsne,
 	scales,
 	stats,
-	tidygraph
+	tidygraph,
+	utils
 Suggests:
 	covr,
 	Hitman,
