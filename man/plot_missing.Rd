@@ -19,7 +19,10 @@ plot_missing(
 
 \item{alpha}{Transparency of color for data points. The regression line uses half this transparency.}
 
-\item{link}{Binomial link to use. Possibilities are logit or probit.}
+\item{link}{Binomial link to use, either \code{"logit"} or \code{"probit"}. The two usually give nearly the same curve and p-value.
+Logit, the default, is recommended: its slope is a log odds ratio, and its heavier tails make the fit more stable when many analytes
+are rarely missing. Probit corresponds to values missing below a detection limit with normal noise, but the x-axis is the mean of the
+observed values, which that censoring biases, so its curve is only approximate.}
 
 \item{family}{Either \code{"quasibinomial"}, which allows for overdispersion, i.e. missingness that varies more between
 analytes than a binomial distribution allows, or \code{"binomial"}. For quasibinomial, the dispersion is estimated from the

@@ -4,7 +4,10 @@
 #'
 #' @param name File name of the plot.
 #' @param alpha Transparency of color for data points. The regression line uses half this transparency.
-#' @param link Binomial link to use. Possibilities are logit or probit.
+#' @param link Binomial link to use, either \code{"logit"} or \code{"probit"}. The two usually give nearly the same curve and p-value.
+#' Logit, the default, is recommended: its slope is a log odds ratio, and its heavier tails make the fit more stable when many analytes
+#' are rarely missing. Probit corresponds to values missing below a detection limit with normal noise, but the x-axis is the mean of the
+#' observed values, which that censoring biases, so its curve is only approximate.
 #' @param family Either \code{"quasibinomial"}, which allows for overdispersion, i.e. missingness that varies more between
 #' analytes than a binomial distribution allows, or \code{"binomial"}. For quasibinomial, the dispersion is estimated from the
 #' deviance residuals and set to at least 1, since a dispersion below 1 is an artifact of analytes with fitted proportions near 0 or 1,
